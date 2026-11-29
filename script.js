@@ -183,16 +183,16 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadSavedTrips() {
         if (!savedTripsContainer) return;
 
+        const headerHtml = `
+            <div class="section-header">
+                <h2>My Saved Trips</h2>
+                <button class="btn btn-primary" onclick="document.querySelector('[data-target=\\'custom-trip\\']').click()"><i class="ph ph-plus"></i> New Trip</button>
+            </div>
+        `;
+
         try {
             const res = await fetch(`${API_BASE}/trips`);
             const data = await res.json();
-
-            const headerHtml = `
-                <div class="section-header">
-                    <h2>My Saved Trips</h2>
-                    <button class="btn btn-primary" onclick="document.querySelector('[data-target=\\'custom-trip\\']').click()"><i class="ph ph-plus"></i> New Trip</button>
-                </div>
-            `;
 
             if (data.data && data.data.length > 0) {
                 let listHtml = '<div style="display:flex; flex-direction:column; gap:1.5rem;">';
@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 savedTripsContainer.innerHTML = headerHtml + `
                     <div class="empty-state">
                         <div class="icon-wrapper large"><i class="ph ph-folder-open"></i></div>
-                        <h3>No trips saved yet</h3>
+                        <h3>No trips saved yet 😊</h3>
                         <p>Generate an AI trip or plan a custom route to save it here.</p>
                         <button class="btn btn-secondary mt-3" onclick="document.querySelector('[data-target=\\'ai-trip\\']').click()">Try AI Planner</button>
                     </div>
@@ -252,6 +252,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (err) {
             console.error("Failed to load trips", err);
+            savedTripsContainer.innerHTML = headerHtml + `
+                <div class="empty-state">
+                    <div class="icon-wrapper large"><i class="ph ph-cloud-slash"></i></div>
+                    <h3>Saved trips are temporarily unavailable</h3>
+                    <p>We couldn't reach the trips server, so we can't check your saved trips right now. Please try again later.</p>
+                </div>
+            `;
         }
     }
 
@@ -522,20 +529,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function exploreCity(cityName) {
         const details = CITY_DETAILS[cityName];
-        const mapNavItem = document.querySelector('[data-target="map-view"]');
-        if (!details || !mapNavItem) return;
+        const customTripNavItem = document.querySelector('[data-target="custom-trip"]');
+        if (!details || !customTripNavItem) return;
 
-        mapNavItem.click();
-        setTimeout(() => {
-            if (!mainMap) initMainMap();
-            const marker = cityMarkers.get(cityName);
-            if (mainMap && marker) {
-                mainMap.invalidateSize();
-                mainMap.closePopup();
-                mainMap.setView(details.coordinates, 13);
-                marker.openPopup();
-            }
-        }, 0);
+        customTripNavItem.click();
+        const startPoint = document.getElementById('start-point');
+        if (startPoint) startPoint.value = cityName;
     }
 
     // Custom Routing Map
