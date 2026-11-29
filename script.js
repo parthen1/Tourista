@@ -24,10 +24,32 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedTripsContainer = document.querySelector('#saved-trips');
 
     // API Base
-    const API_BASE = 'http://localhost:3000/api';
+    const API_BASE = '/api';
+
+    const CITY_DETAILS = {
+        Ahmedabad: {
+            coordinates: [23.0225, 72.5714],
+            subtitle: 'Heritage & Modernity',
+            imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Sabarmati_riverside.jpg/1280px-Sabarmati_riverside.jpg',
+            imageCreditUrl: 'https://commons.wikimedia.org/wiki/File:Sabarmati_riverside.jpg'
+        },
+        Gandhinagar: {
+            coordinates: [23.2156, 72.6369],
+            subtitle: 'The Green Capital',
+            imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/77/Akshardham_Gandhinagar_Gujarat.jpg',
+            imageCreditUrl: 'https://commons.wikimedia.org/wiki/File:Akshardham_Gandhinagar_Gujarat.jpg'
+        },
+        Mehsana: {
+            coordinates: [23.5880, 72.3693],
+            subtitle: 'Gateway to North Gujarat',
+            imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Rajmahal_Mehsana_Gujarat_India.jpg/1280px-Rajmahal_Mehsana_Gujarat_India.jpg',
+            imageCreditUrl: 'https://commons.wikimedia.org/wiki/File:Rajmahal_Mehsana_Gujarat_India.jpg'
+        }
+    };
 
     // Map Global References
     let mainMap = null;
+    const cityMarkers = new Map();
     let routingMap = null;
     let routingControl = null;
 
@@ -100,17 +122,22 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // Fetch Cities
             const citiesRes = await fetch(`${API_BASE}/cities`);
+            if (!citiesRes.ok) throw new Error(`City request failed: ${citiesRes.status}`);
             const citiesData = await citiesRes.json();
 
             if (citiesData.data && citiesData.data.length > 0) {
                 let html = '';
                 citiesData.data.forEach(city => {
+                    const details = CITY_DETAILS[city.name];
+                    const imageUrl = details ? details.imageUrl : city.image_url;
+                    const subtitle = details ? details.subtitle : (city.subtitle || '');
                     html += `
-                        <div class="city-card" style="background-image: url('${city.image_url}');">
+                        <div class="city-card" style="background-image: url('${imageUrl}');">
                             <div class="city-card-overlay">
                                 <h3>${city.name}</h3>
-                                <p>${city.subtitle || ''}</p>
-                                <button class="btn btn-primary">Explore <i class="ph ph-arrow-right"></i></button>
+                                <p>${subtitle}</p>
+                                <button class="btn btn-primary city-explore-btn" data-city="${city.name}" type="button">Explore <i class="ph ph-arrow-right"></i></button>
+                                ${details ? `<a class="city-image-credit" href="${details.imageCreditUrl}" target="_blank" rel="noopener noreferrer">Photo: Wikimedia Commons</a>` : ''}
                             </div>
                         </div>
                     `;
@@ -485,10 +512,30 @@ document.addEventListener('DOMContentLoaded', () => {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(mainMap);
 
-        // Add dummy markers for our cities
-        L.marker([23.0225, 72.5714]).addTo(mainMap).bindPopup("<b>Ahmedabad</b><br>Heritage & Modernity.");
-        L.marker([23.2156, 72.6369]).addTo(mainMap).bindPopup("<b>Gandhinagar</b><br>The Green Capital.");
-        L.marker([23.5880, 72.3693]).addTo(mainMap).bindPopup("<b>Mehsana</b><br>Gateway to North Gujarat.");
+        Object.entries(CITY_DETAILS).forEach(([name, details]) => {
+            const marker = L.marker(details.coordinates)
+                .addTo(mainMap)
+                .bindPopup(`<b>${name}</b><br>${details.subtitle}.`);
+            cityMarkers.set(name, marker);
+        });
+    }
+
+    function exploreCity(cityName) {
+        const details = CITY_DETAILS[cityName];
+        const mapNavItem = document.querySelector('[data-target="map-view"]');
+        if (!details || !mapNavItem) return;
+
+        mapNavItem.click();
+        setTimeout(() => {
+            if (!mainMap) initMainMap();
+            const marker = cityMarkers.get(cityName);
+            if (mainMap && marker) {
+                mainMap.invalidateSize();
+                mainMap.closePopup();
+                mainMap.setView(details.coordinates, 13);
+                marker.openPopup();
+            }
+        }, 0);
     }
 
     // Custom Routing Map
@@ -690,6 +737,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // === General Document Event Listeners (Delegated) ===
     document.addEventListener('click', async (e) => {
+        const cityExploreBtn = e.target.closest('.city-explore-btn');
+        if (cityExploreBtn) {
+            exploreCity(cityExploreBtn.dataset.city);
+            return;
+        }
+
         // --- Live Location Logic ---
         const liveLocationBtn = e.target.closest('#live-location-btn');
         if (liveLocationBtn) {
