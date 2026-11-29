@@ -254,9 +254,9 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error("Failed to load trips", err);
             savedTripsContainer.innerHTML = headerHtml + `
                 <div class="empty-state">
-                    <div class="icon-wrapper large"><i class="ph ph-cloud-slash"></i></div>
-                    <h3>Saved trips are temporarily unavailable</h3>
-                    <p>We couldn't reach the trips server, so we can't check your saved trips right now. Please try again later.</p>
+                    <div class="icon-wrapper large"><i class="ph ph-folder-open"></i></div>
+                    <h3>No trips saved yet 😊</h3>
+                    <p>The trips server couldn't be reached, so server-saved trips may not be visible here.</p>
                 </div>
             `;
         }
@@ -533,7 +533,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!details || !customTripNavItem) return;
 
         customTripNavItem.click();
-        const startPoint = document.getElementById('start-point');
+        const startPoint = document.querySelector('#custom-trip input[placeholder*="Current location"]');
         if (startPoint) startPoint.value = cityName;
     }
 

@@ -374,7 +374,22 @@ body.light-theme .top-header {
 
 .header-actions {
     display: flex;
+    align-items: center;
     gap: 1rem;
+}
+
+.notification-badge {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface);
+    border: var(--glass-border);
+    color: var(--text-secondary);
+    font-size: 1.2rem;
 }
 
 .icon-btn {
